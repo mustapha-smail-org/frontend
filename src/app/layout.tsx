@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { AppShell } from "@/components/AppShell";
 import { Analytics } from "@/components/Analytics";
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
+import { MapKeyProvider } from "@/components/MapKeyProvider";
 import { CookieConsentBanner } from "@/components/CookieConsentBanner";
 import "@astryxdesign/core/reset.css";
 import "@astryxdesign/core/astryx.css";
@@ -19,6 +20,8 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://panamespot.fr";
 // Read server-side at runtime (not NEXT_PUBLIC), so the GA id is per-environment
 // and not baked into the client bundle. Empty = analytics off.
 const gaId = process.env.GA_ID ?? "";
+// Same pattern: CARTO basemap key, runtime env, empty = tiles without a key.
+const cartoKey = process.env.CARTO_API_KEY ?? "";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -60,7 +63,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-full">
         <ThemeProvider>
           <AnalyticsProvider gaId={gaId}>
-            <AppShell>{children}</AppShell>
+            <MapKeyProvider cartoKey={cartoKey}><AppShell>{children}</AppShell></MapKeyProvider>
             <CookieConsentBanner />
             <Analytics />
           </AnalyticsProvider>
