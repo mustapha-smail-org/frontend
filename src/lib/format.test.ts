@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrondissementLabel, formatDateRange, formatEventDate, formatSchedule, priceLabel } from "@/lib/format";
+import { arrondissementLabel, formatDateRange, formatEventDate, formatSchedule, isEnded, priceLabel } from "@/lib/format";
 
 describe("formatSchedule", () => {
   it("uses the next display occurrence instead of a historical source start", () => {
@@ -29,5 +29,19 @@ describe("date and pricing labels", () => {
     expect(priceLabel("gratuit")).toBe("Gratuit"); expect(priceLabel("PAID")).toBe("Payant"); expect(priceLabel(null)).toBe("Tarif à confirmer");
     expect(priceLabel("FREE_CONDITIONAL")).toBe("Gratuit sous condition");
     expect(arrondissementLabel(11)).toBe("Paris 11e"); expect(arrondissementLabel(null)).toBe("Paris");
+  });
+});
+
+describe("isEnded", () => {
+  const now = new Date("2026-12-20T12:00:00+01:00");
+  it("is true for an event that ended yesterday", () => {
+    expect(isEnded({ startAt: "2026-12-19T10:00:00+01:00", endAt: "2026-12-19T18:00:00+01:00" }, now)).toBe(true);
+  });
+  it("is false for an event ending tonight at 23:59 Paris", () => {
+    expect(isEnded({ startAt: "2026-12-20T10:00:00+01:00", endAt: "2026-12-20T23:59:00+01:00" }, now)).toBe(false);
+  });
+  it("is false for an ongoing event with no end, true once its start is past and no end", () => {
+    expect(isEnded({ startAt: "2026-12-20T18:00:00+01:00", endAt: null }, now)).toBe(false);
+    expect(isEnded({ startAt: "2026-12-19T18:00:00+01:00", endAt: null }, now)).toBe(true);
   });
 });

@@ -43,3 +43,9 @@ export function priceLabel(value: PricingCategory | string | null | undefined) {
   return "Tarif à confirmer";
 }
 export function arrondissementLabel(value: number | null | undefined) { return value ? `Paris ${value}e` : "Paris"; }
+
+/** An event is over once its end (or its start, when no end is known) is in the past. */
+export function isEnded(event: { endAt: string | null; startAt: string | null }, now = new Date()) {
+  const last = validDate(event.endAt ?? event.startAt);
+  return last != null && last < now;
+}
