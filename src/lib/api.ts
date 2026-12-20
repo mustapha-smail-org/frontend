@@ -1,13 +1,11 @@
 import type { CursorPage, EventDetail, EventFacets, EventMapMarker, EventSearchOptions, EventSummary } from "@/lib/types";
 import type { z } from "zod";
 import { ApiError } from "@/lib/clientApi";
-import { headers } from "next/headers";
-import { unstable_rethrow } from "next/navigation";
 import { categoriesSchema, eventDetailSchema, eventFacetsSchema, eventMapPageSchema, eventSummaryPageSchema } from "@/lib/contracts";
 
 export const serverApiBase = process.env.CITYPULSE_API_BASE_URL ?? "http://localhost:8080";
 
-export { ApiError, reportEvent, submitFeedback } from "@/lib/clientApi";
+export { ApiError } from "@/lib/clientApi";
 
 export function eventSearchParams(options: EventSearchOptions = {}) {
   const params = new URLSearchParams();
@@ -25,24 +23,9 @@ export function eventSearchParams(options: EventSearchOptions = {}) {
   return params;
 }
 
-const DEFAULT_REVALIDATE = 60;
-
-// Visitor IP for the gateway's per-IP limiter; empty at build time or outside a request.
-async function clientIpHeader(): Promise<Record<string, string>> {
-  try {
-    const ip = (await headers()).get("x-forwarded-for");
-    return ip ? { "x-forwarded-for": ip } : {};
-  } catch (error) {
-    unstable_rethrow(error);
-    return {};
-  }
-}
-
-async function getJson<T>(path: string, schema: z.ZodType<T>, revalidate = DEFAULT_REVALIDATE): Promise<T> {
-  // A custom revalidate marks background (sitemap) fetches: no visitor, and headers() would make the route dynamic.
-  const ip = revalidate === DEFAULT_REVALIDATE ? await clientIpHeader() : {};
+async function getJson<T>(path: string, schema: z.ZodType<T>, revalidate = 60): Promise<T> {
   const response = await fetch(`${serverApiBase}${path}`, {
-    headers: { Accept: "application/json", ...ip },
+    headers: { Accept: "application/json" },
     next: { revalidate },
     signal: AbortSignal.timeout(8_000),
   });
