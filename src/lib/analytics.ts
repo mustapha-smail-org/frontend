@@ -45,6 +45,13 @@ export function revokeAnalytics(gaId: string): void {
     });
 }
 
+/** Undo `revokeAnalytics` when consent is given again in the same session. */
+export function grantAnalytics(gaId: string): void {
+    if (typeof window === "undefined") return;
+    (window as unknown as Record<string, unknown>)[`ga-disable-${gaId}`] = false;
+    getGtag()?.("consent", "update", {analytics_storage: "granted"});
+}
+
 // --- consent store: mirrors the external-store pattern in ThemeProvider so
 //     reads stay SSR-safe and every subscriber updates without setState. ---
 
