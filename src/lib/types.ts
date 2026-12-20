@@ -104,4 +104,5 @@ export interface EventSearchOptions {
   category?: string; categories?: string[];
   arrondissements?: string[]; pricing?: "ALL" | PricingCategory;
   cursor?: string; limit?: number; sort?: EventSort; environment?: string;
+  revalidate?: number;
 }

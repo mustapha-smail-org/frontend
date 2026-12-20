@@ -16,15 +16,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/conditions-generales`, changeFrequency: "yearly", priority: .2 },
     { url: `${base}/cookies`, changeFrequency: "yearly", priority: .2 },
   ];
-  try {
-    const events: Awaited<ReturnType<typeof getEvents>>["items"] = [];
-    let cursor: string | undefined;
-    for (let i = 0; i < MAX_PAGES; i++) {
-      const page = await getEvents({ limit: 100, cursor });
-      events.push(...page.items);
-      if (!page.hasNext || !page.nextCursor) break;
-      cursor = page.nextCursor;
+  const events: Awaited<ReturnType<typeof getEvents>>["items"] = [];
+  let cursor: string | undefined;
+  for (let i = 0; i < MAX_PAGES; i++) {
+    let page;
+    try {
+      page = await getEvents({ limit: 100, cursor, revalidate: 3600 });
+    } catch {
+      break; // keep what was fetched; only the first page failing leaves static pages
     }
-    return [...staticPages, ...events.map((event) => ({ url: `${base}/events/${event.slug}`, lastModified: event.sourceUpdatedAt || undefined, changeFrequency: "weekly" as const, priority: .7 }))];
-  } catch { return staticPages; }
+    events.push(...page.items);
+    if (!page.hasNext || !page.nextCursor) break;
+    cursor = page.nextCursor;
+  }
+  return [...staticPages, ...events.map((event) => ({ url: `${base}/events/${event.slug}`, lastModified: event.sourceUpdatedAt || undefined, changeFrequency: "weekly" as const, priority: .7 }))];
 }

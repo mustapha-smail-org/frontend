@@ -18,7 +18,7 @@ describe("sitemap", () => {
       .mockResolvedValueOnce({ items: [ev("c")], nextCursor: null, hasNext: false });
     const urls = (await sitemap()).map((e) => e.url);
     expect(mocked).toHaveBeenCalledTimes(3);
-    expect(mocked).toHaveBeenNthCalledWith(2, { limit: 100, cursor: "c1" });
+    expect(mocked).toHaveBeenNthCalledWith(2, { limit: 100, cursor: "c1", revalidate: 3600 });
     expect(urls).toEqual(expect.arrayContaining(["https://panamespot.fr/events/a", "https://panamespot.fr/events/b", "https://panamespot.fr/events/c"]));
   });
 
@@ -32,6 +32,21 @@ describe("sitemap", () => {
     mocked.mockImplementationOnce(async () => { throw new Error("down"); });
     const r = await sitemap();
     expect(r).toHaveLength(STATIC);
+  });
+
+  it("keepsCollectedEventsWhenLaterPageFails", async () => {
+    mocked
+      .mockResolvedValueOnce({ items: [ev("a")], nextCursor: "c1", hasNext: true })
+      .mockImplementationOnce(async () => { throw new Error("429"); });
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls).toContain("https://panamespot.fr/events/a");
+    expect(mocked).toHaveBeenCalledTimes(2);
+  });
+
+  it("passesOneHourRevalidate", async () => {
+    mocked.mockResolvedValueOnce({ items: [], nextCursor: null, hasNext: false });
+    await sitemap();
+    expect(mocked).toHaveBeenCalledWith(expect.objectContaining({ revalidate: 3600 }));
   });
 
   it("usesSourceUpdatedAtAsLastModified", async () => {

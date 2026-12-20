@@ -17,6 +17,18 @@ function jsonResponse(body: unknown, ok = true, status = 200) {
   return { ok, status, json: async () => body, text: async () => JSON.stringify(body) } as Response;
 }
 
+describe("getEvents revalidate", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("defaults to 60s and honours an override", async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ items: [], nextCursor: null, hasNext: false }));
+    vi.stubGlobal("fetch", fetchMock);
+    await getEvents();
+    await getEvents({ revalidate: 3600 });
+    const calls = fetchMock.mock.calls as unknown as [string, { next: { revalidate: number } }][];
+    expect(calls.map((c) => c[1].next.revalidate)).toEqual([60, 3600]);
+  });
+});
+
 describe("eventSearchParams", () => {
   it("omits an all-period default and serializes active filters", () => {
     const params = eventSearchParams({ query: "  jazz  ", category: "Concert", pricing: "FREE", cursor: "next", limit: 18 });

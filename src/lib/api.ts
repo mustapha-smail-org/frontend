@@ -26,10 +26,10 @@ export function eventSearchParams(options: EventSearchOptions = {}) {
   return params;
 }
 
-async function getJson<T>(path: string, schema: z.ZodType<T>): Promise<T> {
+async function getJson<T>(path: string, schema: z.ZodType<T>, revalidate = 60): Promise<T> {
   const response = await fetch(`${serverApiBase}${path}`, {
     headers: { Accept: "application/json" },
-    next: { revalidate: 60 },
+    next: { revalidate },
     signal: AbortSignal.timeout(8_000),
   });
   if (!response.ok) throw new ApiError(response.status, path);
@@ -37,7 +37,7 @@ async function getJson<T>(path: string, schema: z.ZodType<T>): Promise<T> {
 }
 
 export function getEvents(options: EventSearchOptions = {}) {
-  return getJson<CursorPage<EventSummary>>(`/api/v1/events?${eventSearchParams(options)}`, eventSummaryPageSchema);
+  return getJson<CursorPage<EventSummary>>(`/api/v1/events?${eventSearchParams(options)}`, eventSummaryPageSchema, options.revalidate);
 }
 export function getMapEvents(options: EventSearchOptions = {}) {
   return getJson<CursorPage<EventMapMarker>>(`/api/v1/events/map?${eventSearchParams({ ...options, limit: options.limit ?? 100 })}`, eventMapPageSchema);
