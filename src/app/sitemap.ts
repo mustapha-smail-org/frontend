@@ -1,6 +1,10 @@
 import type { MetadataRoute } from "next";
 import { getEvents } from "@/lib/api";
 
+export const revalidate = 3600;
+
+const MAX_PAGES = 50;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = "https://panamespot.fr";
   const staticPages: MetadataRoute.Sitemap = [
@@ -13,7 +17,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/cookies`, changeFrequency: "yearly", priority: .2 },
   ];
   try {
-    const page = await getEvents({ limit: 100 });
-    return [...staticPages, ...page.items.map((event) => ({ url: `${base}/events/${event.slug}`, lastModified: event.sourceUpdatedAt || undefined, changeFrequency: "weekly" as const, priority: .7 }))];
+    const events: Awaited<ReturnType<typeof getEvents>>["items"] = [];
+    let cursor: string | undefined;
+    for (let i = 0; i < MAX_PAGES; i++) {
+      const page = await getEvents({ limit: 100, cursor });
+      events.push(...page.items);
+      if (!page.hasNext || !page.nextCursor) break;
+      cursor = page.nextCursor;
+    }
+    return [...staticPages, ...events.map((event) => ({ url: `${base}/events/${event.slug}`, lastModified: event.sourceUpdatedAt || undefined, changeFrequency: "weekly" as const, priority: .7 }))];
   } catch { return staticPages; }
 }
