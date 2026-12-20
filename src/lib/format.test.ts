@@ -45,3 +45,10 @@ describe("isEnded", () => {
     expect(isEnded({ startAt: "2026-12-19T18:00:00+01:00", endAt: null }, now)).toBe(true);
   });
 });
+
+describe("formatDateRange across the UTC boundary", () => {
+  it("sameParisDayAcrossUtcBoundary", () => {
+    // 01:00-03:00 Paris (CEST) is 23:00Z on the 14th to 01:00Z on the 15th.
+    expect(formatDateRange("2026-08-15T01:00:00+02:00", "2026-08-15T03:00:00+02:00")).toContain("jusqu'à 03:00");
+  });
+});

@@ -1,3 +1,4 @@
+import { parisDate } from "@/lib/todayRails";
 import type { EventSchedule, PricingCategory } from "@/lib/types";
 
 const dayTime = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
@@ -30,7 +31,7 @@ export function formatDateRange(startValue: string | null, endValue: string | nu
   const start = validDate(startValue); const end = validDate(endValue);
   if (!start) return "Horaire à confirmer";
   if (!end) return dayTime.format(start);
-  if (start.toDateString() === end.toDateString()) {
+  if (parisDate(startValue) === parisDate(endValue)) {
     return `${dayTime.format(start)} jusqu'à ${timeDay.format(end)}`;
   }
   return `${dayTime.format(start)} - ${shortDay.format(end)}`;

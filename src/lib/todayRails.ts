@@ -18,7 +18,7 @@ function parisHour(iso: string | null): number | null {
   return digits ? Number(digits[0]) : null;
 }
 
-function parisDate(iso: string | null): string | null {
+export function parisDate(iso: string | null): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? null : parisDateFormat.format(date);

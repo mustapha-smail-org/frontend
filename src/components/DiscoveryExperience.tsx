@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState, useTransition } from "react";
+import { FormEvent, useRef, useState, useTransition } from "react";
 import { List, LoaderCircle, Map, Search } from "lucide-react";
 import { EventCard } from "@/components/EventCard";
 import { FilterBar } from "@/components/filters/FilterBar";
@@ -32,29 +32,36 @@ export function DiscoveryExperience({ initialEvents, initialMap, initialFacets, 
   const [mapCursor, setMapCursor] = useState(initialMap.nextCursor); const [mapHasNext, setMapHasNext] = useState(initialMap.hasNext);
   const [error, setError] = useState(initialError); const [selectedId, setSelectedId] = useState<string | null>(null); const [isPending, startTransition] = useTransition();
 
+  const abortRef = useRef<AbortController | null>(null);
+
   function filters(): DiscoveryFilters { return { query, date, preset, categories, arrondissements, pricing, environment }; }
   async function refresh(next = filters()) {
+    abortRef.current?.abort();
+    const { signal } = (abortRef.current = new AbortController());
     setError(false);
     const params = discoveryApiParams(next);
     // Start list, map and facets together, but only make the (fast) list block
     // the UI — markers and facets land independently and never fail the list.
-    const markersPromise = fetch(`/api/events/map?${params}`)
+    const markersPromise = fetch(`/api/events/map?${params}`, { signal })
       .then((response) => (response.ok ? (response.json() as Promise<CursorPage<EventMapMarker>>) : null))
       .catch(() => null);
-    const facetsPromise = fetch(`/api/events/facets?${discoveryApiParams(next)}`)
+    const facetsPromise = fetch(`/api/events/facets?${discoveryApiParams(next)}`, { signal })
       .then((response) => (response.ok ? (response.json() as Promise<EventFacets>) : null))
       .catch(() => null);
     try {
-      const eventResponse = await fetch(`/api/events?${params}`);
+      const eventResponse = await fetch(`/api/events?${params}`, { signal });
       if (!eventResponse.ok) throw new Error("api");
-      setEvents(await eventResponse.json() as CursorPage<EventSummary>);
+      const page = await eventResponse.json() as CursorPage<EventSummary>;
+      if (signal.aborted) return;
+      setEvents(page);
       const url = discoveryUrlParams(next);
       router.replace(`/decouvrir${url.size ? `?${url}` : ""}`, { scroll: false });
-    } catch { setError(true); return; }
+    } catch { if (!signal.aborted) setError(true); return; }
     const nextMarkers = await markersPromise;
+    if (signal.aborted) return;
     if (nextMarkers) { setMarkers(nextMarkers.items); setMapCursor(nextMarkers.nextCursor); setMapHasNext(nextMarkers.hasNext); }
     const nextFacets = await facetsPromise;
-    if (nextFacets) setFacets(nextFacets);
+    if (nextFacets && !signal.aborted) setFacets(nextFacets);
   }
   function submit(event: FormEvent) { event.preventDefault(); startTransition(() => { void refresh(); }); }
   function changeFilter(next: Partial<DiscoveryFilters>) {

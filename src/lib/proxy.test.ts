@@ -46,4 +46,11 @@ describe("BFF proxy", () => {
     await proxyPost(new NextRequest("http://localhost/api/feedback", { method: "POST", body: "{}" }), "/api/v1/feedback");
     for (const call of fetchMock.mock.calls) expect(call[1]?.headers).not.toHaveProperty("x-forwarded-for");
   });
+  it("proxyReturns502JsonOnUpstreamError", async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError("fetch failed"));
+    const get = await proxyGet(new NextRequest("http://localhost/api/events"), "/api/v1/events");
+    expect(get.status).toBe(502); expect(await get.json()).toEqual({ error: "upstream" });
+    const post = await proxyPost(new NextRequest("http://localhost/api/feedback", { method: "POST", body: "{}" }), "/api/v1/feedback");
+    expect(post.status).toBe(502); expect(await post.json()).toEqual({ error: "upstream" });
+  });
 });
