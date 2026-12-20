@@ -6,6 +6,7 @@ import {
     gaScriptSrc,
     readConsent,
     resetConsent,
+    revokeAnalytics,
     subscribeConsent,
     trackPageView,
     useConsent,
@@ -89,5 +90,20 @@ describe("useConsent", () => {
 
         act(() => result.current.reset());
         expect(result.current.choice).toBeNull();
+    });
+});
+
+describe("revokeAnalytics", () => {
+    it("revokeDisablesAndClearsCookies", () => {
+        const gtag = vi.fn();
+        vi.stubGlobal("gtag", gtag);
+        document.cookie = "_ga=GA1.1.1; path=/";
+        document.cookie = "_ga_ABC123=GS1.1.1; path=/";
+        document.cookie = "keep=1; path=/";
+        revokeAnalytics("G-TEST");
+        expect(document.cookie).not.toContain("_ga");
+        expect(document.cookie).toContain("keep=1");
+        expect((window as unknown as Record<string, unknown>)["ga-disable-G-TEST"]).toBe(true);
+        expect(gtag).toHaveBeenCalledWith("consent", "update", {analytics_storage: "denied"});
     });
 });
