@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { CheckCircle2, MessageSquare, Send, X } from "lucide-react";
-import { submitFeedback } from "@/lib/api";
+import { submitFeedback } from "@/lib/clientApi";
 
 export function FeedbackWidget() {
   const [open, setOpen] = useState(false); const [state, setState] = useState<"idle"|"sending"|"sent"|"error">("idle");

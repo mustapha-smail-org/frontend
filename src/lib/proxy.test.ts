@@ -30,4 +30,20 @@ describe("BFF proxy", () => {
     expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: "POST", body: '{"type":"BUG"}' });
     expect(res.status).toBe(201);
   });
+
+  it("forwardsXForwardedFor on GET and POST", async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock.mockResolvedValue(upstream("{}"));
+    const headers = { "x-forwarded-for": "1.2.3.4" };
+    await proxyGet(new NextRequest("http://localhost/api/events", { headers }), "/api/v1/events");
+    await proxyPost(new NextRequest("http://localhost/api/feedback", { method: "POST", body: "{}", headers }), "/api/v1/feedback");
+    for (const call of fetchMock.mock.calls) expect(call[1]?.headers).toMatchObject({ "x-forwarded-for": "1.2.3.4" });
+  });
+  it("omitsHeaderWhenAbsent", async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock.mockResolvedValue(upstream("{}"));
+    await proxyGet(new NextRequest("http://localhost/api/events"), "/api/v1/events");
+    await proxyPost(new NextRequest("http://localhost/api/feedback", { method: "POST", body: "{}" }), "/api/v1/feedback");
+    for (const call of fetchMock.mock.calls) expect(call[1]?.headers).not.toHaveProperty("x-forwarded-for");
+  });
 });

@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { CheckCircle2, Send, X } from "lucide-react";
-import { submitFeedback } from "@/lib/api";
+import { submitFeedback } from "@/lib/clientApi";
 import {
   canShow,
   cooldownUntil,

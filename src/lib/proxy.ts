@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { serverApiBase } from "@/lib/api";
 
+function forwardedFor(request: NextRequest): Record<string, string> {
+  const ip = request.headers.get("x-forwarded-for");
+  return ip ? { "x-forwarded-for": ip } : {};
+}
+
 export async function proxyGet(request: NextRequest, upstreamPath: string) {
   const response = await fetch(`${serverApiBase}${upstreamPath}${request.nextUrl.search}`, {
-    headers: { Accept: "application/json" },
+    headers: { Accept: "application/json", ...forwardedFor(request) },
     cache: "no-store",
     signal: AbortSignal.timeout(8_000),
   });
@@ -16,7 +21,7 @@ export async function proxyGet(request: NextRequest, upstreamPath: string) {
 export async function proxyPost(request: NextRequest, upstreamPath: string) {
   const response = await fetch(`${serverApiBase}${upstreamPath}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    headers: { "Content-Type": "application/json", Accept: "application/json", ...forwardedFor(request) },
     body: await request.text(),
     cache: "no-store",
     signal: AbortSignal.timeout(8_000),

@@ -11,6 +11,9 @@ import {
   submitFeedback,
 } from "@/lib/api";
 
+const headersMock = vi.hoisted(() => vi.fn());
+vi.mock("next/headers", () => ({ headers: headersMock }));
+
 function jsonResponse(body: unknown, ok = true, status = 200) {
   return { ok, status, json: async () => body, text: async () => JSON.stringify(body) } as Response;
 }
@@ -88,5 +91,32 @@ describe("BFF post helpers", () => {
   it("throws ApiError when a report is rejected", async () => {
     vi.mocked(fetch).mockResolvedValue(jsonResponse({}, false, 400));
     await expect(reportEvent("some-slug", { type: "WRONG_INFO" })).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe("server fetch client ip", () => {
+  const fetchMock = vi.fn(async () => jsonResponse({ items: [], nextCursor: null, hasNext: false }));
+  const sent = () => (fetchMock.mock.calls as unknown as [string, { headers: Record<string, string> }][])[0][1].headers;
+  beforeEach(() => { fetchMock.mockClear(); vi.stubGlobal("fetch", fetchMock); });
+  afterEach(() => { vi.unstubAllGlobals(); headersMock.mockReset(); });
+
+  it("forwardsXForwardedFor", async () => {
+    headersMock.mockResolvedValue(new Headers({ "x-forwarded-for": "1.2.3.4" }));
+    await getEvents();
+    expect(sent()["x-forwarded-for"]).toBe("1.2.3.4");
+  });
+  it("omitsHeaderWhenAbsent", async () => {
+    headersMock.mockResolvedValue(new Headers());
+    await getEvents();
+    expect(sent()).not.toHaveProperty("x-forwarded-for");
+  });
+  it("omitsHeaderOutsideARequest", async () => {
+    headersMock.mockRejectedValue(new Error("headers was called outside a request scope"));
+    await getEvents();
+    expect(sent()).not.toHaveProperty("x-forwarded-for");
+  });
+  it("skipsHeadersForBackgroundRevalidation", async () => {
+    await getEvents({ revalidate: 3600 });
+    expect(headersMock).not.toHaveBeenCalled();
   });
 });

@@ -1,14 +1,13 @@
 import type { CursorPage, EventDetail, EventFacets, EventMapMarker, EventSearchOptions, EventSummary } from "@/lib/types";
 import type { z } from "zod";
+import { ApiError } from "@/lib/clientApi";
+import { headers } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { categoriesSchema, eventDetailSchema, eventFacetsSchema, eventMapPageSchema, eventSummaryPageSchema } from "@/lib/contracts";
 
 export const serverApiBase = process.env.CITYPULSE_API_BASE_URL ?? "http://localhost:8080";
 
-export class ApiError extends Error {
-  constructor(public readonly status: number, path: string) {
-    super(`API ${path} returned ${status}`);
-  }
-}
+export { ApiError, reportEvent, submitFeedback } from "@/lib/clientApi";
 
 export function eventSearchParams(options: EventSearchOptions = {}) {
   const params = new URLSearchParams();
@@ -26,9 +25,24 @@ export function eventSearchParams(options: EventSearchOptions = {}) {
   return params;
 }
 
-async function getJson<T>(path: string, schema: z.ZodType<T>, revalidate = 60): Promise<T> {
+const DEFAULT_REVALIDATE = 60;
+
+// Visitor IP for the gateway's per-IP limiter; empty at build time or outside a request.
+async function clientIpHeader(): Promise<Record<string, string>> {
+  try {
+    const ip = (await headers()).get("x-forwarded-for");
+    return ip ? { "x-forwarded-for": ip } : {};
+  } catch (error) {
+    unstable_rethrow(error);
+    return {};
+  }
+}
+
+async function getJson<T>(path: string, schema: z.ZodType<T>, revalidate = DEFAULT_REVALIDATE): Promise<T> {
+  // A custom revalidate marks background (sitemap) fetches: no visitor, and headers() would make the route dynamic.
+  const ip = revalidate === DEFAULT_REVALIDATE ? await clientIpHeader() : {};
   const response = await fetch(`${serverApiBase}${path}`, {
-    headers: { Accept: "application/json" },
+    headers: { Accept: "application/json", ...ip },
     next: { revalidate },
     signal: AbortSignal.timeout(8_000),
   });
@@ -48,20 +62,4 @@ export function getFacets(options: EventSearchOptions = {}) {
 }
 export function getEventBySlug(slug: string) {
   return getJson<EventDetail>(`/api/v1/events/slug/${encodeURIComponent(slug)}`, eventDetailSchema);
-}
-
-async function postJson<T>(path: string, payload: unknown) {
-  const response = await fetch(path, {
-    method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(8_000),
-  });
-  if (!response.ok) throw new ApiError(response.status, path);
-  return (await response.json()) as T;
-}
-export function submitFeedback(payload: { type: string; message: string; email?: string }) {
-  return postJson<{ id: string; status: string }>("/api/feedback", payload);
-}
-export function reportEvent(slug: string, payload: { type: string; message?: string; email?: string }) {
-  return postJson<{ id: string; status: string }>(`/api/events/${encodeURIComponent(slug)}/reports`, payload);
 }
