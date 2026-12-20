@@ -22,7 +22,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     let page;
     try {
       page = await getEvents({ limit: 100, cursor, revalidate: 3600 });
-    } catch {
+    } catch (error) {
+      console.error(`sitemap: getEvents failed (cursor=${cursor ?? "first"}):`, error instanceof Error ? error.message : error);
       break; // keep what was fetched; only the first page failing leaves static pages
     }
     events.push(...page.items);

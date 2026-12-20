@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { FormEvent, useRef, useState, useTransition } from "react";
+import { FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { List, LoaderCircle, Map, Search } from "lucide-react";
 import { EventCard } from "@/components/EventCard";
 import { FilterBar } from "@/components/filters/FilterBar";
@@ -33,6 +33,8 @@ export function DiscoveryExperience({ initialEvents, initialMap, initialFacets, 
   const [error, setError] = useState(initialError); const [selectedId, setSelectedId] = useState<string | null>(null); const [isPending, startTransition] = useTransition();
 
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   function filters(): DiscoveryFilters { return { query, date, preset, categories, arrondissements, pricing, environment }; }
   async function refresh(next = filters()) {

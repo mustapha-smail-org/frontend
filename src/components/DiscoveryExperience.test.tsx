@@ -3,7 +3,8 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_DISCOVERY_FILTERS } from "@/lib/discoveryFilters";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+const replace = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/components/EventCard", () => ({ EventCard: ({ event }: { event: { title: string } }) => <p>{event.title}</p> }));
 vi.mock("@/components/filters/FilterBar", () => ({
@@ -29,7 +30,7 @@ describe("DiscoveryExperience", () => {
       return Promise.resolve(json(url.includes("facets") ? {} : empty));
     }));
   });
-  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+  afterEach(() => { replace.mockClear(); cleanup(); vi.unstubAllGlobals(); });
 
   it("staleResponseIgnored", async () => {
     render(<DiscoveryExperience initialEvents={empty as never} initialMap={empty as never} initialFacets={{} as never} initialFilters={EMPTY_DISCOVERY_FILTERS} />);
@@ -39,5 +40,13 @@ describe("DiscoveryExperience", () => {
     await act(async () => { pending["first"](json(page("FIRST"))); });
     expect(screen.getByText("SECOND")).toBeTruthy();
     expect(screen.queryByText("FIRST")).toBeNull();
+  });
+
+  it("doesNotNavigateAfterUnmount", async () => {
+    const { unmount } = render(<DiscoveryExperience initialEvents={empty as never} initialMap={empty as never} initialFacets={{} as never} initialFilters={EMPTY_DISCOVERY_FILTERS} />);
+    await act(async () => { fireEvent.click(screen.getByText("first")); });
+    unmount();
+    await act(async () => { pending["first"](json(page("LATE"))); });
+    expect(replace).not.toHaveBeenCalled();
   });
 });

@@ -1,12 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { arrondissementLabel, formatDateRange, formatEventDate, formatSchedule, isEnded, priceLabel } from "@/lib/format";
 
 describe("formatSchedule", () => {
+  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-06-15T12:00:00+02:00")); });
+  afterEach(() => { vi.useRealTimers(); });
   it("uses the next display occurrence instead of a historical source start", () => {
     expect(formatSchedule({ startAt: "2023-01-01T10:00:00+01:00", displayStartAt: "2026-08-22T20:00:00+02:00", ongoing: false })).toContain("samedi 22 août");
   });
   it("labels a continuous event by its end date", () => {
     expect(formatSchedule({ startAt: "2023-01-01T10:00:00+01:00", displayEndAt: "2026-08-31T23:00:00+02:00", ongoing: true })).toBe("Jusqu’au lundi 31 août");
+  });
+  it("shows the year for a date outside the current Paris year", () => {
+    expect(formatSchedule({ displayStartAt: "2027-03-05T20:00:00+01:00", ongoing: false })).toContain("2027");
+  });
+  it("uses the Paris year, not the UTC year, around New Year", () => {
+    vi.setSystemTime(new Date("2026-12-31T23:30:00Z")); // already 2027 in Paris
+    expect(formatSchedule({ displayStartAt: "2027-01-10T20:00:00+01:00", ongoing: false })).not.toContain("2027");
+    expect(formatSchedule({ displayStartAt: "2026-12-31T20:00:00+01:00", ongoing: false })).toContain("2026");
   });
   it("falls back to the source start, then the label, then a placeholder", () => {
     expect(formatSchedule({ startAt: "2026-08-22T20:00:00+02:00" })).toContain("samedi 22 août");

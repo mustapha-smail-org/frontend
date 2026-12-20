@@ -1,4 +1,4 @@
-import { parisDate } from "@/lib/todayRails";
+import { parisDate, parisToday } from "@/lib/todayRails";
 import type { EventSchedule, PricingCategory } from "@/lib/types";
 
 const dayTime = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
@@ -20,9 +20,9 @@ export function formatEventDate(value: string | null) {
 export function formatSchedule(event: Partial<EventSchedule>) {
   const displayStart = validDate(event.displayStartAt);
   const displayEnd = validDate(event.displayEndAt);
-  const currentYear = Number(new Intl.DateTimeFormat("fr-FR", { year: "numeric", timeZone: "Europe/Paris" }).format(new Date()));
-  if (event.ongoing && displayEnd) return `Jusqu’au ${(displayEnd.getFullYear() === currentYear ? dayOnly : dayOnlyYear).format(displayEnd)}`;
-  if (displayStart) return (displayStart.getFullYear() === currentYear ? dayTime : dayTimeYear).format(displayStart);
+  const currentYear = Number(parisToday().slice(0, 4));
+  if (event.ongoing && displayEnd) return `Jusqu’au ${(Number(parisDate(event.displayEndAt!)?.slice(0, 4)) === currentYear ? dayOnly : dayOnlyYear).format(displayEnd)}`;
+  if (displayStart) return (Number(parisDate(event.displayStartAt!)?.slice(0, 4)) === currentYear ? dayTime : dayTimeYear).format(displayStart);
   const start = validDate(event.startAt);
   if (start) return dayTime.format(start);
   return event.scheduleLabel || "Date à confirmer";
