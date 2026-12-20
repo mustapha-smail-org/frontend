@@ -43,7 +43,7 @@ export const feedbackPopupConfig: FeedbackPopupConfig = {
     cooldownDays: 30,
   },
   targeting: {
-    excludePaths: ["/admin"],
+    excludePaths: [],
   },
   copy: {
     title: "La trouvez-vous utile ?",

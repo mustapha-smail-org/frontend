@@ -26,9 +26,10 @@ describe("eventDetailSlug", () => {
 
 describe("isExcluded", () => {
   it("matches an excluded prefix and its descendants but not lookalikes", () => {
-    expect(isExcluded("/admin")).toBe(true);
-    expect(isExcluded("/admin/feedback")).toBe(true);
-    expect(isExcluded("/administratif")).toBe(false);
+    const cfg = { ...base, targeting: { excludePaths: ["/legal"] } };
+    expect(isExcluded("/legal", cfg)).toBe(true);
+    expect(isExcluded("/legal/cgu", cfg)).toBe(true);
+    expect(isExcluded("/legalese", cfg)).toBe(false);
     expect(isExcluded("/")).toBe(false);
   });
 });
@@ -42,7 +43,6 @@ describe("canShow", () => {
   it("blocks when disabled, already open, excluded, shown this session, or in cooldown", () => {
     expect(canShow(ok, { ...base, enabled: false })).toBe(false);
     expect(canShow({ ...ok, alreadyOpened: true })).toBe(false);
-    expect(canShow({ ...ok, pathname: "/admin/feedback" })).toBe(false);
     expect(canShow({ ...ok, sessionShown: true })).toBe(false);
     expect(canShow({ ...ok, cooldownUntil: 2_000 })).toBe(false);
   });

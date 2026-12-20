@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { serverApiBase } from "@/lib/api";
 
-export async function proxyGet(request: NextRequest, upstreamPath: string, extraHeaders?: Record<string, string>) {
+export async function proxyGet(request: NextRequest, upstreamPath: string) {
   const response = await fetch(`${serverApiBase}${upstreamPath}${request.nextUrl.search}`, {
-    headers: { Accept: "application/json", ...extraHeaders },
+    headers: { Accept: "application/json" },
     cache: "no-store",
     signal: AbortSignal.timeout(8_000),
   });
