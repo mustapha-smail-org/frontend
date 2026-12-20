@@ -6,6 +6,10 @@ import {HomeMapPreview} from "@/components/HomeMapPreview";
 import {getEvents, getMapEvents} from "@/lib/api";
 import type {EventMapMarker, EventSummary} from "@/lib/types";
 
+// Per-request so the runtime CARTO_API_KEY reaches the map; fetches keep their own cache.
+export const dynamic = "force-dynamic";
+
+
 // Prefer the highest-ranked event that actually has a visual (the hero is a
 // full-bleed image), falling back to the top-ranked one otherwise.
 function pickHero(list: EventSummary[]): EventSummary | undefined {

@@ -8,6 +8,10 @@ import { getEvents } from "@/lib/api";
 import type { EventSummary } from "@/lib/types";
 import { buildTodayRails, parisToday } from "@/lib/todayRails";
 
+// Per-request so the runtime CARTO_API_KEY reaches the map; fetches keep their own cache.
+export const dynamic = "force-dynamic";
+
+
 export const metadata: Metadata = {
   title: "Que faire aujourd’hui à Paris",
   description: "Les événements ouverts et les sorties à faire aujourd’hui à Paris, avec leurs horaires à venir.",
