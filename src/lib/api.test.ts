@@ -7,9 +7,8 @@ import {
   getEvents,
   getFacets,
   getMapEvents,
-  reportEvent,
-  submitFeedback,
 } from "@/lib/api";
+import { reportEvent, submitFeedback } from "@/lib/clientApi";
 
 function jsonResponse(body: unknown, ok = true, status = 200) {
   return { ok, status, json: async () => body, text: async () => JSON.stringify(body) } as Response;

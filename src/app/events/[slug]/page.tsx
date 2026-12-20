@@ -10,7 +10,7 @@ import { EventMapPanel } from "@/components/EventMapPanel";
 import { ReportForm } from "@/components/ReportForm";
 import { ApiError, getEventBySlug, getEvents } from "@/lib/api";
 import { cleanRichText, plainText, safeExternalUrl } from "@/lib/content";
-import { arrondissementLabel, formatDateRange, formatSchedule, priceLabel } from "@/lib/format";
+import { arrondissementLabel, formatDateRange, formatSchedule, isEnded, priceLabel } from "@/lib/format";
 import { energyLabel, environmentLabel, moodLabel } from "@/lib/enrichmentLabels";
 import type { EventSummary } from "@/lib/types";
 
@@ -32,7 +32,12 @@ export default async function EventPage({ params }: PageProps) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://panamespot.fr";
   const jsonLd = { "@context": "https://schema.org", "@type": "Event", name: event.title, description: plainText(event.description, event.title), startDate: event.startAt, endDate: event.endAt, eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode", image: event.imageUrl ? [event.imageUrl] : undefined, url: `${siteUrl}/events/${event.slug}`, isAccessibleForFree: event.pricing?.type === "FREE", location: location ? { "@type": "Place", name: location.name, address: { "@type": "PostalAddress", streetAddress: location.street, postalCode: location.zipcode, addressLocality: location.city || "Paris", addressCountry: "FR" }, geo: location.latitude != null && location.longitude != null ? { "@type": "GeoCoordinates", latitude: location.latitude, longitude: location.longitude } : undefined } : undefined, offers: bookingUrl ? { "@type": "Offer", url: bookingUrl, availability: "https://schema.org/InStock" } : undefined };
   const accessibility = event.accessibility;
+  // Latest known instant: a multi-date event is over only after its last occurrence.
+  const lastEnd = [event.endAt, event.displayEndAt, ...event.occurrences.map((o) => o.end ?? o.start)].filter((v): v is string => !!v).reduce<string | null>((a, b) => (a == null || new Date(b) > new Date(a) ? b : a), null);
+  const ended = isEnded({ startAt: event.startAt, endAt: lastEnd });
+  const similarHref = event.categories[0] ? `/decouvrir?cat=${encodeURIComponent(event.categories[0])}` : "/decouvrir";
   return <article>
+    {ended && <p className="event-ended" role="status">Cet événement est terminé. <Link href={similarHref}>Voir des sorties similaires à venir</Link></p>}
     <section className="event-hero">
       {event.imageUrl ? <Image src={event.imageUrl} alt={event.imageAlt || event.title} fill priority sizes="100vw" className="object-cover"/> : <div className="image-missing"><ImageOff/><span>Visuel non fourni par la source</span></div>}
       <div className="event-hero-scrim"/><div className="event-hero-inner shell-pad"><div className="mx-auto max-w-[88rem]"><Link className="event-back" href="/decouvrir"><ArrowLeft size={17}/>Retour aux sorties</Link><div className="event-hero-copy"><div className="event-tags"><span>{event.categories[0] || "Sortie"}</span><span>{priceLabel(event.pricing?.type)}</span></div><p className="event-hero-date">{formatSchedule({ ...event, scheduleLabel: null })}</p><h1>{event.title}</h1>{lead && <p>{lead}</p>}<div className="event-hero-place"><MapPin size={17}/>{location?.name || arrondissementLabel(location?.arrondissement)}</div><EventActions title={event.title} bookingUrl={bookingUrl} bookingLabel={event.pricing?.bookingLinkText || null} officialUrl={officialUrl}/></div></div></div>
@@ -48,7 +53,7 @@ export default async function EventPage({ params }: PageProps) {
       <aside className="event-sidebar"><div className="practical-panel"><h2>Infos pratiques</h2><dl><div><dt><CalendarDays/>Date</dt><dd>{formatSchedule({ ...event, scheduleLabel: null })}</dd></div><div><dt><MapPin/>Lieu</dt><dd><strong>{location?.name || "Paris"}</strong>{address && <span>{address}</span>}</dd></div><div><dt><Ticket/>Tarif</dt><dd>{event.pricing?.detail ? plainText(event.pricing.detail) : priceLabel(event.pricing?.type)}</dd></div></dl>{location?.latitude != null && location.longitude != null && <><EventMapPanel latitude={location.latitude} longitude={location.longitude}/><a className="map-link" href={`https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=16/${location.latitude}/${location.longitude}`} target="_blank" rel="noopener noreferrer">Ouvrir l’itinéraire <ExternalLink size={14}/></a></>} {officialUrl && <a className="source-link" href={officialUrl} target="_blank" rel="noopener noreferrer">Voir la fiche officielle <ExternalLink size={15}/></a>}</div><p className="source-note">Informations issues de Paris Open Data{event.sourceUpdatedAt ? `, mises à jour le ${new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" }).format(new Date(event.sourceUpdatedAt))}` : ""}.</p><ReportForm slug={event.slug}/></aside>
     </div></div>
     {related.length > 0 && <section className="event-related shell-pad"><div className="mx-auto max-w-[88rem]"><div className="section-heading compact"><div><p className="eyebrow">Dans le même esprit</p><h2>À découvrir aussi</h2></div></div><EventGrid events={related}/></div></section>}
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}/>
+    {!ended && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}/>}
   </article>;
 }
 

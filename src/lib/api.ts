@@ -1,14 +1,11 @@
 import type { CursorPage, EventDetail, EventFacets, EventMapMarker, EventSearchOptions, EventSummary } from "@/lib/types";
 import type { z } from "zod";
+import { ApiError } from "@/lib/clientApi";
 import { categoriesSchema, eventDetailSchema, eventFacetsSchema, eventMapPageSchema, eventSummaryPageSchema } from "@/lib/contracts";
 
 export const serverApiBase = process.env.CITYPULSE_API_BASE_URL ?? "http://localhost:8080";
 
-export class ApiError extends Error {
-  constructor(public readonly status: number, path: string) {
-    super(`API ${path} returned ${status}`);
-  }
-}
+export { ApiError } from "@/lib/clientApi";
 
 export function eventSearchParams(options: EventSearchOptions = {}) {
   const params = new URLSearchParams();
@@ -48,20 +45,4 @@ export function getFacets(options: EventSearchOptions = {}) {
 }
 export function getEventBySlug(slug: string) {
   return getJson<EventDetail>(`/api/v1/events/slug/${encodeURIComponent(slug)}`, eventDetailSchema);
-}
-
-async function postJson<T>(path: string, payload: unknown) {
-  const response = await fetch(path, {
-    method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(8_000),
-  });
-  if (!response.ok) throw new ApiError(response.status, path);
-  return (await response.json()) as T;
-}
-export function submitFeedback(payload: { type: string; message: string; email?: string }) {
-  return postJson<{ id: string; status: string }>("/api/feedback", payload);
-}
-export function reportEvent(slug: string, payload: { type: string; message?: string; email?: string }) {
-  return postJson<{ id: string; status: string }>(`/api/events/${encodeURIComponent(slug)}/reports`, payload);
 }

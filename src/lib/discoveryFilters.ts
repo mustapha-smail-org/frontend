@@ -106,9 +106,3 @@ export function splitPopular(options: Facet[], popularCount: number): { popular:
   if (popularCount <= 0 || options.length <= popularCount) return { popular: options, rest: [] };
   return { popular: options.slice(0, popularCount), rest: options.slice(popularCount) };
 }
-
-/** Today's date in the Europe/Paris calendar as an ISO yyyy-mm-dd string (min for the picker). */
-export function parisTodayISO(now: Date = new Date()): string {
-  // en-CA yields yyyy-mm-dd; the timeZone pins it to Paris regardless of the visitor's clock.
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(now);
-}

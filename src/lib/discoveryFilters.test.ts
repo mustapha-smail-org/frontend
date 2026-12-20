@@ -4,7 +4,6 @@ import {
   discoveryApiParams,
   discoveryUrlParams,
   hasActiveFilters,
-  parisTodayISO,
   readDiscoveryFilters,
   splitPopular,
   toSearchOptions,
@@ -121,14 +120,5 @@ describe("splitPopular", () => {
   });
   it("keeps everything popular when the list is short", () => {
     expect(splitPopular(facets.slice(0, 3), 5)).toEqual({ popular: facets.slice(0, 3), rest: [] });
-  });
-});
-
-describe("parisTodayISO", () => {
-  it("returns the Paris calendar date as yyyy-mm-dd", () => {
-    // 2026-08-25T00:30Z is already 02:30 in Paris (CEST) → same calendar day.
-    expect(parisTodayISO(new Date("2026-08-25T00:30:00Z"))).toBe("2026-08-25");
-    // 23:30Z on the 24th is 01:30 on the 25th in Paris.
-    expect(parisTodayISO(new Date("2026-08-24T23:30:00Z"))).toBe("2026-08-25");
   });
 });

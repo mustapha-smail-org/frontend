@@ -30,6 +30,28 @@ export function trackPageView(path: string): void {
     getGtag()?.("event", "page_view", {page_path: path});
 }
 
+/** Withdraw consent: disable GA, deny storage, and expire `_ga`/`_ga_*` cookies
+ *  on the apex domain and the bare host. */
+export function revokeAnalytics(gaId: string): void {
+    if (typeof window === "undefined") return;
+    (window as unknown as Record<string, unknown>)[`ga-disable-${gaId}`] = true;
+    getGtag()?.("consent", "update", {analytics_storage: "denied"});
+    const expired = "=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+    document.cookie.split(";").forEach((c) => {
+        const name = c.split("=")[0].trim();
+        if (name !== "_ga" && !name.startsWith("_ga_")) return;
+        document.cookie = `${name}${expired}`;
+        document.cookie = `${name}${expired}; domain=.panamespot.fr`;
+    });
+}
+
+/** Undo `revokeAnalytics` when consent is given again in the same session. */
+export function grantAnalytics(gaId: string): void {
+    if (typeof window === "undefined") return;
+    (window as unknown as Record<string, unknown>)[`ga-disable-${gaId}`] = false;
+    getGtag()?.("consent", "update", {analytics_storage: "granted"});
+}
+
 // --- consent store: mirrors the external-store pattern in ThemeProvider so
 //     reads stay SSR-safe and every subscriber updates without setState. ---
 

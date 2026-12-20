@@ -20,16 +20,16 @@ export default async function Home() {
     let today: EventSummary[] = [];
     let week: EventSummary[] = [];
     let markers: EventMapMarker[] = [];
-    let unavailable = false;
-    try {
-        [today, week, markers] = await Promise.all([
-            getEvents({period: "TODAY", sort: "RELEVANCE", limit: 6}).then((page) => page.items),
-            getEvents({period: "THIS_WEEK", sort: "RELEVANCE", limit: 12}).then((page) => page.items),
-            getMapEvents({period: "THIS_WEEK", limit: 30}).then((page) => page.items),
-        ]);
-    } catch {
-        unavailable = true;
-    }
+    const [todayRes, weekRes, mapRes] = await Promise.allSettled([
+        getEvents({period: "TODAY", sort: "RELEVANCE", limit: 6}).then((page) => page.items),
+        getEvents({period: "THIS_WEEK", sort: "RELEVANCE", limit: 12}).then((page) => page.items),
+        getMapEvents({period: "THIS_WEEK", limit: 30}).then((page) => page.items),
+    ]);
+    if (todayRes.status === "fulfilled") today = todayRes.value;
+    if (weekRes.status === "fulfilled") week = weekRes.value;
+    if (mapRes.status === "fulfilled") markers = mapRes.value;
+    // A failed map must not blank the home; only lost event lists count as unavailable.
+    const unavailable = todayRes.status === "rejected" || weekRes.status === "rejected";
     // Hero: the top-ranked event of today; when nothing runs today, the top of the week.
     const hero = pickHero(today) ?? pickHero(week);
     // "À l'affiche cette semaine": the week's best, minus whatever leads the hero.

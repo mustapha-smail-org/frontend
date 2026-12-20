@@ -270,3 +270,4 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .feedback-modal input, .feedback-modal textarea { width:100%; padding:.7rem; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--text); resize:vertical; }
 .feedback-modal-prompt { margin:0; color:var(--muted); font-size:.82rem; line-height:1.4; }
 .feedback-modal-dismiss { justify-self:center; padding:.3rem; border:0; background:none; color:var(--muted); font-size:.74rem; font-weight:600; text-decoration:underline; cursor:pointer; }
+.event-ended { margin:0; padding:.8rem 1.2rem; background:var(--card); border-bottom:1px solid var(--line); color:var(--ink); font-size:.85rem; font-weight:650; text-align:center; } .event-ended a { color:var(--red); text-decoration:underline; margin-left:.4rem; }

@@ -3,7 +3,7 @@
 import Script from "next/script";
 import {usePathname} from "next/navigation";
 import {useEffect, useRef} from "react";
-import {gaBootstrap, gaScriptSrc, trackPageView, useConsent} from "@/lib/analytics";
+import {gaBootstrap, gaScriptSrc, grantAnalytics, revokeAnalytics, trackPageView, useConsent} from "@/lib/analytics";
 import {useGaId} from "@/components/AnalyticsProvider";
 
 /** Loads Google Analytics only once consent is granted (load-on-consent) and
@@ -15,6 +15,20 @@ export function Analytics() {
     const pathname = usePathname();
     const active = gaId.length > 0 && choice === "granted";
     const lastPath = useRef<string | null>(null);
+
+    const wasActive = useRef(false);
+
+    useEffect(() => {
+        if (active) {
+            wasActive.current = true;
+            grantAnalytics(gaId);
+        }
+        else if (wasActive.current) {
+            wasActive.current = false;
+            lastPath.current = null;
+            revokeAnalytics(gaId);
+        }
+    }, [active, gaId]);
 
     useEffect(() => {
         if (!active || !pathname) return;

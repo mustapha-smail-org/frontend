@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { AlertTriangle, CheckCircle2, Send } from "lucide-react";
-import { reportEvent } from "@/lib/api";
+import { reportEvent } from "@/lib/clientApi";
 
 export function ReportForm({ slug }: { slug: string }) {
   const [state, setState] = useState<"idle"|"sending"|"sent"|"error">("idle");

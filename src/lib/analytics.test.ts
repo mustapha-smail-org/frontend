@@ -6,6 +6,8 @@ import {
     gaScriptSrc,
     readConsent,
     resetConsent,
+    grantAnalytics,
+    revokeAnalytics,
     subscribeConsent,
     trackPageView,
     useConsent,
@@ -89,5 +91,46 @@ describe("useConsent", () => {
 
         act(() => result.current.reset());
         expect(result.current.choice).toBeNull();
+    });
+});
+
+describe("revokeAnalytics", () => {
+    it("revokeDisablesAndClearsCookies", () => {
+        const gtag = vi.fn();
+        vi.stubGlobal("gtag", gtag);
+        document.cookie = "_ga=GA1.1.1; path=/";
+        document.cookie = "_ga_ABC123=GS1.1.1; path=/";
+        document.cookie = "keep=1; path=/";
+        revokeAnalytics("G-TEST");
+        expect(document.cookie).not.toContain("_ga");
+        expect(document.cookie).toContain("keep=1");
+        expect((window as unknown as Record<string, unknown>)["ga-disable-G-TEST"]).toBe(true);
+        expect(gtag).toHaveBeenCalledWith("consent", "update", {analytics_storage: "denied"});
+    });
+
+    it("re-enables tracking when consent is granted again", () => {
+        const gtag = vi.fn();
+        vi.stubGlobal("gtag", gtag);
+        revokeAnalytics("G-TEST");
+        grantAnalytics("G-TEST");
+        expect((window as unknown as Record<string, unknown>)["ga-disable-G-TEST"]).toBe(false);
+        expect(gtag).toHaveBeenLastCalledWith("consent", "update", {analytics_storage: "granted"});
+    });
+
+    it("also expires the cookie on the apex domain", () => {
+        document.cookie = "_ga=GA1.1.1; path=/";
+        const desc = Object.getOwnPropertyDescriptor(Document.prototype, "cookie")!;
+        const writes: string[] = [];
+        Object.defineProperty(document, "cookie", {
+            configurable: true,
+            get: () => desc.get!.call(document),
+            set: (v: string) => { writes.push(v); desc.set!.call(document, v); },
+        });
+        try {
+            revokeAnalytics("G-TEST");
+        } finally {
+            delete (document as unknown as Record<string, unknown>).cookie;
+        }
+        expect(writes.some((w) => w.startsWith("_ga=") && w.includes("domain=.panamespot.fr"))).toBe(true);
     });
 });

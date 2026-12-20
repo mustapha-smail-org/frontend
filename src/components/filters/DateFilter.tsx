@@ -3,7 +3,7 @@
 import { Calendar } from "@astryxdesign/core/Calendar";
 import type { ISODateString } from "@astryxdesign/core/Calendar";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
-import { parisTodayISO } from "@/lib/discoveryFilters";
+import { parisToday } from "@/lib/todayRails";
 
 const PRESETS = [
   { label: "Aujourd’hui", value: "TODAY" },
@@ -17,7 +17,7 @@ export function DateFilter({ date, preset, onChange, onDone }: {
   onChange: (next: { date: string; preset: string }) => void;
   onDone?: () => void;
 }) {
-  const today = parisTodayISO() as ISODateString;
+  const today = parisToday() as ISODateString;
   const pick = (next: { date: string; preset: string }) => { onChange(next); onDone?.(); };
 
   return (
